@@ -7,7 +7,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}
       POSTGRES_DB: ${POSTGRES_DB:-vn_folk}
     ports:
       - "5437:5432"
@@ -23,7 +23,7 @@ services:
     restart: always
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-change_me}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD in the environment}
     ports:
       - "5404:80"
     depends_on:
@@ -49,16 +49,16 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_HOST: db
       DB_DATABASE: ${DB_DATABASE:-vn_folk}
-      DB_PASSWORD: ${DB_PASSWORD:-change_me}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the environment}
       DB_PORT: ${DB_PORT:-5432}
 
-      JWT_SECRET: ${JWT_SECRET:-change_me}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment}
       JWT_EXPIRATION_TIME: ${JWT_EXPIRATION_TIME:-86400}
 
       EMAIL_USER: ${EMAIL_USER:-noreply@example.com}
-      EMAIL_PASS: ${EMAIL_PASS:-change_me}
+      EMAIL_PASS: ${EMAIL_PASS:?Set EMAIL_PASS in the environment}
 
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:change_me@db:5432/vn_folk}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the environment}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -87,7 +87,7 @@ services:
       - "3001:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-change_me}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD in the environment}
     volumes:
       - grafana-storage:/var/lib/grafana
     networks:
