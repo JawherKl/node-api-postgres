@@ -7,7 +7,7 @@ Thank you for considering contributing to this project! We welcome all kinds of 
 1. **Fork the Repository**: Start by forking the repository to your GitHub account.
 2. **Clone the Fork**: Clone the repository to your local machine.
    ```bash
-   git clone https://github.com/your-username/node-api-postgres.git
+   git clone https://github.com/JawherKl/node-api-postgres.git
    ```
 3. **Set Upstream**: Set the original repository as the upstream remote.
    ```bash
