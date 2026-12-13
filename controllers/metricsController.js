@@ -31,7 +31,7 @@ const trackRequests = (req, res, next) => {
 const getMetrics = async (req, res) => {
   // Get the Authorization header
   const authHeader = req.headers['authorization'];
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  if (!authHeader?.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Unauthorized: No token provided' });
   }
 
