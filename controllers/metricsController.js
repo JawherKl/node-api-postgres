@@ -28,14 +28,6 @@ const trackRequests = (req, res, next) => {
 };
 
 // Metrics endpoint handler
-/*
-const getMetrics = async (req, res) => {
-  res.set('Content-Type', register.contentType);
-  res.send(await register.metrics());
-};
-*/
-
-// Metrics endpoint handler
 const getMetrics = async (req, res) => {
   // Get the Authorization header
   const authHeader = req.headers['authorization'];
