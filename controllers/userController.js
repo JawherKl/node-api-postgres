@@ -40,7 +40,7 @@ const updateUser = async (req, res) => {
   const { id } = req.params;
   const { name, email, password } = req.body;
 
-  if (!email || !email.match(/^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$/)) {
+  if (!email?.match(/^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$/)) {
     return res.status(400).json({ error: "Invalid email format" });
   }
 
