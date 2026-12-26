@@ -78,8 +78,12 @@ function parseMetrics(metricsText) {
 
 
 const createMetric = async (req, res) => {
-  const { userId, metricName, metricValue } = req.body;
-  const metric = await Metrics.create({ userId, metricName, metricValue });
+  const { metricName, metricValue } = req.body;
+  const metric = await Metrics.create({
+    userId: req.user.userId,
+    metricName,
+    metricValue,
+  });
   res.status(201).json(metric);
 };
 
@@ -92,13 +96,26 @@ const getMetricsByUser = async (req, res) => {
 const updateMetric = async (req, res) => {
   const { id } = req.params;
   const { metricName, metricValue } = req.body;
-  const metric = await Metrics.update(id, { metricName, metricValue });
+  const isAdmin = req.user.role === 'admin';
+  const metric = await Metrics.update(
+    id,
+    { metricName, metricValue },
+    req.user.userId,
+    isAdmin
+  );
+  if (!metric) {
+    return res.status(404).json({ error: 'Metric not found' });
+  }
   res.status(200).json(metric);
 };
 
 const deleteMetric = async (req, res) => {
   const { id } = req.params;
-  await Metrics.delete(id);
+  const isAdmin = req.user.role === 'admin';
+  const deleted = await Metrics.delete(id, req.user.userId, isAdmin);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Metric not found' });
+  }
   res.status(200).json({ message: 'Metric deleted successfully' });
 };
 

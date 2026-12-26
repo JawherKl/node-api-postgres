@@ -1,6 +1,8 @@
 const express = require('express');
 const userController = require('../controllers/userController');
 const auth = require('../middleware/auth');
+const authorize = require('../middleware/authorize');
+const authorizeOwnerOrAdmin = require('../middleware/authorizeOwnerOrAdmin');
 const multer = require('multer');
 const upload = multer({ dest: 'uploads/' });
 
@@ -32,7 +34,7 @@ const router = express.Router();
  *   get:
  *     tags:
  *       - Users
- *     summary: Get all users
+ *     summary: Get all users (admin only)
  *     security:
  *       - bearerAuth: []
  *     responses:
@@ -40,6 +42,8 @@ const router = express.Router();
  *         description: List of users retrieved successfully
  *       401:
  *         description: Unauthorized - invalid token
+ *       403:
+ *         description: Forbidden - administrator role required
  * 
  *   post:
  *     tags:
@@ -73,7 +77,7 @@ const router = express.Router();
  *   get:
  *     tags:
  *       - Users
- *     summary: Get user by ID
+ *     summary: Get user by ID (owner or admin)
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -89,11 +93,13 @@ const router = express.Router();
  *         description: Unauthorized - invalid token
  *       404:
  *         description: User not found
+ *       403:
+ *         description: Forbidden - owner or administrator access required
  * 
  *   put:
  *     tags:
  *       - Users
- *     summary: Update user
+ *     summary: Update user (owner or admin)
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -122,11 +128,13 @@ const router = express.Router();
  *         description: Unauthorized - invalid token
  *       404:
  *         description: User not found
+ *       403:
+ *         description: Forbidden - owner or administrator access required
  * 
  *   delete:
  *     tags:
  *       - Users
- *     summary: Delete user
+ *     summary: Delete user (owner or admin)
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -142,12 +150,14 @@ const router = express.Router();
  *         description: Unauthorized - invalid token
  *       404:
  *         description: User not found
+ *       403:
+ *         description: Forbidden - owner or administrator access required
  */
 
-router.get('/', auth, userController.getUsers);
-router.post('/', upload.single('picture'), userController.createUser);
-router.get('/:id', auth, userController.getUserById);
-router.put('/:id', auth, userController.updateUser);
-router.delete('/:id', auth, userController.deleteUser);
+router.get('/', auth, authorize('admin'), userController.getUsers);
+router.post('/', auth, upload.single('picture'), userController.createUser);
+router.get('/:id', auth, authorizeOwnerOrAdmin(), userController.getUserById);
+router.put('/:id', auth, authorizeOwnerOrAdmin(), userController.updateUser);
+router.delete('/:id', auth, authorizeOwnerOrAdmin(), userController.deleteUser);
 
 module.exports = router;
