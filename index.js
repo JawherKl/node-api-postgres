@@ -7,6 +7,9 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const userRoutes = require('./routes/userRoutes');
 const loginRoutes = require('./routes/loginRoutes');
+const User = require('./models/user');
+const auth = require('./middleware/auth');
+const authorizeOwnerOrAdmin = require('./middleware/authorizeOwnerOrAdmin');
 const errorHandler = require('./middleware/errorHandler');
 const swaggerJsDoc = require('swagger-jsdoc');
 const { swaggerUi, swaggerSpec } = require('./config/swagger'); // Import Swagger UI
@@ -17,6 +20,15 @@ dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 3000;
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, 'uploads/');
+  },
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + path.extname(file.originalname));
+  },
+});
+const upload = multer({ storage });
 
 app.use(express.json());
 
@@ -65,6 +77,25 @@ app.use('/', loginRoutes);
 // Use metrics routes
 app.use('/metrics', metricsRoutes);
 
+app.post(
+  '/users/:id/profile-picture',
+  auth,
+  authorizeOwnerOrAdmin(),
+  upload.single('profilePicture'),
+  async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: 'Profile picture is required' });
+    }
+
+    await User.uploadProfilePicture(id, req.file.path);
+    res.status(200).send(`Profile picture updated for user ID: ${id}`);
+  }
+);
+
 // Error Handler
 app.use(errorHandler);
 
@@ -75,29 +106,6 @@ const loginLimiter = rateLimit({
 });
 
 app.use('/login', loginLimiter);
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, 'uploads/');
-  },
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + path.extname(file.originalname));
-  },
-});
-
-const upload = multer({ storage });
-
-app.post('/users/:id/profile-picture', upload.single('profilePicture'), (req, res) => {
-  const id = parseInt(req.params.id);
-  const picturePath = req.file.path;
-
-  pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [picturePath, id], (error) => {
-    if (error) {
-      throw error;
-    }
-    res.status(200).send(`Profile picture updated for user ID: ${id}`);
-  });
-});
 
 const swaggerOptions = {
   swaggerDefinition: {

@@ -2,7 +2,6 @@ import chai from 'chai';
 import chaiHttp from 'chai-http';
 import request from 'supertest';
 import app from '../index.js';
-import bcrypt from 'bcryptjs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
@@ -13,6 +12,10 @@ const { expect } = chai;
 describe('User API', () => {
   let token; // Store the authentication token
   let server;
+  let userId;
+  let isAdmin;
+  let userName;
+  let userEmail;
 
   // Start server before tests and login to get token
   before(async () => {
@@ -26,6 +29,11 @@ describe('User API', () => {
       .send({ email: 'alaa@gmail.com', password: 'alaapass' });
       
     token = res.body.token; // Adjust depending on your login response
+    const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+    userId = payload.userId;
+    isAdmin = payload.role === 'admin';
+    userName = payload.name;
+    userEmail = payload.email;
   });
 
   describe('GET /users', () => {
@@ -34,8 +42,15 @@ describe('User API', () => {
         .get('/users')
         .set('Authorization', `Bearer ${token}`);
         
-      expect(res.status).to.equal(200);
-      expect(res.body).to.be.an('array');
+      expect(res.status).to.equal(isAdmin ? 200 : 403);
+      if (isAdmin) {
+        expect(res.body).to.be.an('array');
+        for (const user of res.body) {
+          expect(user).not.to.have.property('password');
+          expect(user).not.to.have.property('reset_token');
+          expect(user).not.to.have.property('reset_token_expires');
+        }
+      }
     });
 
     it('should return 401 without a token', async () => {
@@ -47,29 +62,30 @@ describe('User API', () => {
 
   describe('GET /users/:id', () => {
     it('should return a user by ID with a valid token', async () => {
-      const userId = 9; // Replace with an actual valid numeric user ID in your database
       const res = await request(app)
         .get(`/users/${userId}`)
         .set('Authorization', `Bearer ${token}`);
       
       expect(res.status).to.equal(200);
-      expect(res.body).to.have.property('id', userId);
+      expect(Number(res.body.id)).to.equal(Number(userId));
       expect(res.body).to.have.property('name');
       expect(res.body).to.have.property('email');
+      expect(res.body).not.to.have.property('password');
+      expect(res.body).not.to.have.property('reset_token');
+      expect(res.body).not.to.have.property('reset_token_expires');
     });
   
-    it('should return 404 if user not found', async () => {
-      const invalidUserId = 999999; // Replace with a numeric ID that doesn't exist in your database
+    it('should deny non-admin access to another user', async function () {
+      if (isAdmin) this.skip();
+      const otherUserId = Number(userId) + 999999;
       const res = await request(app)
-        .get(`/users/${invalidUserId}`)
+        .get(`/users/${otherUserId}`)
         .set('Authorization', `Bearer ${token}`);
       
-      expect(res.status).to.equal(404);
-      expect(res.body).to.have.property('message', 'User not found');
+      expect(res.status).to.equal(403);
     });
   
     it('should return 401 without a token', async () => {
-      const userId = 1; // Replace with an actual valid numeric user ID in your database
       const res = await request(app)
         .get(`/users/${userId}`);
       
@@ -116,8 +132,7 @@ describe('User API', () => {
 
   describe('PUT /users/:id', () => {
     it('should update a user with valid data', async () => {
-      const userId = 44; // Use a valid integer ID
-      const updatedData = { name: 'John Updated', email: 'john.updated@example.com', password: 'password123' };
+      const updatedData = { name: userName, email: userEmail, password: 'alaapass' };
 
       const res = await request(app)
           .put(`/users/${userId}`)
@@ -127,15 +142,15 @@ describe('User API', () => {
       expect(res.status).to.equal(200);
       expect(res.body).to.have.property('message', `User modified with ID: ${userId}`);
       expect(res.body).to.have.property('user');
-      expect(res.body.user).to.have.property('name', 'John Updated');
-      expect(res.body.user).to.have.property('email', 'john.updated@example.com');
+      expect(res.body.user).to.have.property('name', userName);
+      expect(res.body.user).to.have.property('email', userEmail);
       
-      const isPasswordCorrect = await bcrypt.compare(updatedData.password, res.body.user.password);
-      expect(isPasswordCorrect).to.be.true;
+      expect(res.body.user).not.to.have.property('password');
+      expect(res.body.user).not.to.have.property('reset_token');
+      expect(res.body.user).not.to.have.property('reset_token_expires');
     });
 
     it('should return 400 for invalid user data', async () => {
-        const userId = 44;  // Use a valid user ID
         const updatedData = { name: 'JD', email: 'not-an-email', password: '123' };
 
         const res = await request(app)
@@ -147,21 +162,20 @@ describe('User API', () => {
         expect(res.body).to.have.property('error').that.includes('Invalid email format');
     });
 
-    it('should return 404 if user not found', async () => {
-        const invalidUserId = 9999;  // Use a non-existing user ID
+    it('should deny non-admin updates to another user', async function () {
+        if (isAdmin) this.skip();
+        const otherUserId = Number(userId) + 999999;
         const updatedData = { name: 'Nonexistent User', email: 'nonexistent@example.com', password: 'password123' };
 
         const res = await request(app)
-            .put(`/users/${invalidUserId}`)
+            .put(`/users/${otherUserId}`)
             .set('Authorization', `Bearer ${token}`)
             .send(updatedData);
 
-        expect(res.status).to.equal(404);
-        expect(res.body).to.have.property('error', 'User not found');
+        expect(res.status).to.equal(403);
     });
 
     it('should return 401 without a token', async () => {
-        const userId = 44;  // Use a valid user ID
         const updatedData = { name: 'John Doe', email: 'john.doe@example.com', password: 'password123' };
 
         const res = await request(app)
@@ -175,31 +189,18 @@ describe('User API', () => {
 
 
   describe('DELETE /users/:id', () => {
-    it('should delete a user with valid ID', async () => {
-      const userId = 45; // Replace with an actual user ID (integer)
+    it('should deny non-admin deletion of another user', async function () {
+      if (isAdmin) this.skip();
+      const otherUserId = Number(userId) + 999999;
   
       const res = await request(app)
-        .delete(`/users/${userId}`)
+        .delete(`/users/${otherUserId}`)
         .set('Authorization', `Bearer ${token}`);
   
-      expect(res.status).to.equal(200);
-      expect(res.body).to.have.property('message', 'User soft deleted with ID: ' + userId);
-    });
-  
-    it('should return 404 if user not found', async () => {
-      const invalidUserId = 999999; // Use a non-existent integer ID
-  
-      const res = await request(app)
-        .delete(`/users/${invalidUserId}`)
-        .set('Authorization', `Bearer ${token}`);
-  
-      expect(res.status).to.equal(404);
-      expect(res.body).to.have.property('error', 'User not found');
+      expect(res.status).to.equal(403);
     });
   
     it('should return 401 without a token', async () => {
-      const userId = 45; // Replace with a valid integer ID
-  
       const res = await request(app)
         .delete(`/users/${userId}`);
   

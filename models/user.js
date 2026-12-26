@@ -20,7 +20,7 @@ class User {
 
   static async getAll({ page = 1, limit = 10, search, sort }) {
     const offset = (page - 1) * limit;
-    let query = 'SELECT * FROM users';
+    let query = 'SELECT id, name, email, picture, role FROM users';
     const params = [];
     const orderBy = sort === undefined ? 'id ASC' : SORT_ORDERS.get(sort);
 
@@ -42,7 +42,10 @@ class User {
   }
 
   static async getById(id) {
-    const result = await pool.query('SELECT * FROM users WHERE id = $1', [id]);
+    const result = await pool.query(
+      'SELECT id, name, email, picture, role FROM users WHERE id = $1',
+      [id]
+    );
     if (result.rows.length === 0) {
       return null;
     }
