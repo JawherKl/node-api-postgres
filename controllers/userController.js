@@ -12,6 +12,10 @@ const userSchema = Joi.object({
 });
 
 const getUsers = async (req, res) => {
+  if (!User.isValidSort(req.query.sort)) {
+    return res.status(400).json({ error: "Invalid sort parameter" });
+  }
+
   const users = await User.getAll(req.query);
   res.status(200).json(users);
 };

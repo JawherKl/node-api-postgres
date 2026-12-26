@@ -1,18 +1,39 @@
 const pool = require('../config/db');
 const bcrypt = require('bcryptjs');
 
+const SORT_ORDERS = new Map([
+  ['id', 'id ASC'],
+  ['id ASC', 'id ASC'],
+  ['id DESC', 'id DESC'],
+  ['name', 'name ASC'],
+  ['name ASC', 'name ASC'],
+  ['name DESC', 'name DESC'],
+  ['email', 'email ASC'],
+  ['email ASC', 'email ASC'],
+  ['email DESC', 'email DESC'],
+]);
+
 class User {
+  static isValidSort(sort) {
+    return sort === undefined || SORT_ORDERS.has(sort);
+  }
+
   static async getAll({ page = 1, limit = 10, search, sort }) {
     const offset = (page - 1) * limit;
     let query = 'SELECT * FROM users';
     const params = [];
+    const orderBy = sort === undefined ? 'id ASC' : SORT_ORDERS.get(sort);
+
+    if (!orderBy) {
+      throw new TypeError('Invalid sort parameter');
+    }
 
     if (search) {
       query += ` WHERE name ILIKE $${params.length + 1} OR email ILIKE $${params.length + 2}`;
       params.push(`%${search}%`, `%${search}%`);
     }
 
-    query += sort ? ` ORDER BY ${sort}` : ' ORDER BY id ASC';
+    query += ` ORDER BY ${orderBy}`;
     query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
     params.push(limit, offset);
 
