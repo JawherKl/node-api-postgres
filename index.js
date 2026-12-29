@@ -2,7 +2,6 @@ const dotenv = require('dotenv');
 const multer = require('multer');
 const path = require('path');
 const express = require('express');
-const bodyParser = require('body-parser');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const userRoutes = require('./routes/userRoutes');
@@ -34,8 +33,7 @@ app.use(express.json());
 
 // Middleware
 app.use(helmet());
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true }));
 app.use(trackRequests);
 
 // Rate Limiting
